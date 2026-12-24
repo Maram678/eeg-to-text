@@ -193,9 +193,7 @@ Not carried over: the `cnn model bart large` notebook, which loads a BART-large 
 
 ## Authorship and credits
 
-This was a team graduation project at Helwan University, Faculty of Computers and Artificial Intelligence. This repository is one team member's cleaned-up and corrected version of the team's notebooks.
-
-Team members: to be added.
+This was a team graduation project at Helwan University, Faculty of Computers and Artificial Intelligence. This repository is one team member's cleaned-up and corrected version of the team's notebooks. The project work was shared by the whole team.
 
 - The ZuCo data extraction and dataset code (`src/eeg2text/data.py`) are adapted from the EEG-To-Text repository by Zhenhailong Wang and Heng Ji, the code for "Open Vocabulary Electroencephalography-To-Text Decoding and Zero-shot Sentiment Classification" (AAAI 2022). The idea of feeding EEG features to a pretrained BART as input embeddings also comes from that work. The per-word CNN encoder is the team's.
 - ZuCo is by Hollenstein et al.: "ZuCo, a simultaneous EEG and eye-tracking resource for natural sentence reading" (Scientific Data, 2018) and "ZuCo 2.0: A Dataset of Physiological Recordings During Natural Reading and Annotation" (LREC 2020). Check the terms of the dataset and of the EEG-To-Text repository before reusing the data or the adapted code.
@@ -211,3 +209,9 @@ Refactored from five Kaggle notebooks:
 - [cnn full model](https://www.kaggle.com/code/maramkhalid67/cnn-full-model): BART-base, with beam-search generation. Currently private.
 - [test bart model 2](https://www.kaggle.com/code/maramkhalid67/test-bart-model-2): BART-large evaluation. Currently private.
 - [cnn model bart large](https://www.kaggle.com/code/maramkhalid67/cnn-model-bart-large): an experiment that does not run; used only as evidence of the checkpoint it tried to load. Currently private.
+
+## Licence
+
+The code written for this repository is released under the [MIT License](LICENSE).
+
+One exception: `src/eeg2text/data.py` is adapted from the EEG-To-Text repository by Zhenhailong Wang and Heng Ji, which is published without a licence file. The parts of that file taken from their code remain under their copyright and are not covered by the MIT License; ask the original authors before reusing them.
