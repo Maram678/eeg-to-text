@@ -1,0 +1,51 @@
+# Default settings follow the team's end-to-end notebook (BrainSignals_into_Txt), which uses T5-large.
+# configs/bart_base.yaml and configs/bart_large.yaml override these with the BART notebooks' values.
+seed: 42
+
+data:
+  # One pickle per ZuCo task, as written by the preprocessing scripts of the Wang and Ji
+  # EEG-To-Text repository. Files are read in this order.
+  task_files:
+    - data/zuco/task1-SR/task1-SR-dataset.pickle
+    - data/zuco/task2-NR/task2-NR-dataset.pickle
+    - data/zuco/task3-TSR/task3-TSR-dataset.pickle
+    - data/zuco/task2-NR-2.0/task2-NR-2.0-dataset.pickle
+  cache_dir: data/cache
+  eye_tracking_features: [FFD, TRT, GD]
+  bands: [_t1, _t2, _a1, _a2, _b1, _b2, _g1, _g2]
+  num_channels: 105
+  max_words: 50            # sentences with more fixated words are skipped
+  max_target_tokens: 50    # target sentences are truncated to this many tokens
+  split: dedup             # dedup: a sentence text is in one subset only; index: the notebooks' split
+  train_fraction: 0.8
+  dev_fraction: 0.1
+  normalize: true
+  norm_eps: 1.0e-6
+
+model:
+  lm_name: t5-large        # also used in the notebooks: facebook/bart-base, facebook/bart-large
+  freeze_lm: true
+  conv_channels: [16, 32]
+  cnn_output_dim: 64
+  transformer_dim: 1024
+  num_heads: 8
+  num_layers: 4
+  dropout: 0.2
+  projection: true         # Linear + GELU + LayerNorm to the language model's hidden size
+
+train:
+  epochs: 20
+  batch_size: 32
+  encoder_lr: 2.0e-4
+  lm_lr: 3.0e-5            # only used when freeze_lm is false
+  lr_step_size: 5
+  lr_gamma: 0.5
+  grad_clip: 1.0
+  num_workers: 0
+  output_dir: outputs
+
+eval:
+  batch_size: 32
+  num_beams: 20
+  max_length: 50
+  early_stopping: true

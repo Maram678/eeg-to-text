@@ -1,0 +1,16 @@
+# Settings of the team's BART-base notebook ("cnn full model"). Everything else comes from default.yaml.
+base: default.yaml
+
+model:
+  lm_name: facebook/bart-base
+  freeze_lm: true
+  conv_channels: [10, 15]
+  cnn_output_dim: 32
+  transformer_dim: 768
+  projection: false        # the encoder output is already 768 wide, as in the notebook
+
+train:
+  epochs: 25
+  encoder_lr: 2.0e-4
+  lm_lr: 1.0e-5
+  output_dir: outputs/bart_base

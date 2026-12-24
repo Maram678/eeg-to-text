@@ -1,0 +1,17 @@
+# Settings of the team's BART-large notebook ("test bart model 2"). Everything else comes from
+# default.yaml. This is the only notebook that fine-tunes the language model.
+base: default.yaml
+
+model:
+  lm_name: facebook/bart-large
+  freeze_lm: false
+  conv_channels: [10, 15]
+  cnn_output_dim: 64
+  transformer_dim: 512
+  projection: true
+
+train:
+  epochs: 20
+  encoder_lr: 1.0e-4
+  lm_lr: 1.0e-5
+  output_dir: outputs/bart_large
