@@ -296,7 +296,12 @@ def stage_prep(args):
 def stage_gpu(args):
     deadline = START + args.hours * 3600
     recorder = Recorder(RESULTS / "gpu")
-    _write_json(RESULTS / "gpu" / "environment.json", environment())
+    info = environment()
+    _write_json(RESULTS / "gpu" / "environment.json", info)
+    subprocess.run(["nvidia-smi"], check=False)
+    log(f"CUDA devices: {info.get('gpus')}")
+    if len(info.get("gpus", [])) < 2:
+        raise SystemExit("this stage needs two CUDA devices (Kaggle 'GPU T4 x2'); stopping")
     task_files = find_task_files()
     log(f"task files: {task_files}")
     # Continue from an earlier, interrupted run if its outputs are attached.
@@ -313,6 +318,13 @@ def stage_gpu(args):
         outputs[name] = OUTPUTS / name
         configs[name] = write_config(name, shipped, task_files, outputs[name])
     build_cache(recorder, configs["default"])
+
+    lanes_info = {
+        "default": {"cuda_visible_devices": 0, "device_name": info["gpus"][0]},
+        "bart_base": {"cuda_visible_devices": 1, "device_name": info["gpus"][1]},
+        "bart_large": {"cuda_visible_devices": 1, "device_name": info["gpus"][1]},
+    }
+    _write_json(RESULTS / "gpu" / "devices.json", lanes_info)
 
     def lane_t5():
         train_and_evaluate(

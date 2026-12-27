@@ -13,3 +13,4 @@ outputs/
 *.npz
 .ipynb_checkpoints/
 configs/_kaggle_*.yaml
+results/**/predictions_*.jsonl
