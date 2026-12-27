@@ -180,7 +180,10 @@ def load_language_model(name):
             "The transformers package is needed to load the language model: "
             "pip install transformers sentencepiece"
         ) from error
-    return AutoModelForSeq2SeqLM.from_pretrained(name), AutoTokenizer.from_pretrained(name)
+    # Recent transformers versions keep the dtype stored with the checkpoint (half precision for
+    # facebook/bart-large), while the EEG encoder is float32, so the model is cast to float32.
+    lm = AutoModelForSeq2SeqLM.from_pretrained(name).float()
+    return lm, AutoTokenizer.from_pretrained(name)
 
 
 def build_model(config, lm):

@@ -6,7 +6,13 @@ import pytest
 import torch
 from fakes import BANDS, MEASURES, NUM_CHANNELS, FakeSeq2Seq, make_config
 
-from eeg2text.model import EEGEncoder, EEGToText, build_model, lm_hidden_size
+from eeg2text.model import (
+    EEGEncoder,
+    EEGToText,
+    build_model,
+    lm_hidden_size,
+    load_language_model,
+)
 from eeg2text.train import build_optimizer, trainable_parameters
 from eeg2text.utils import load_config
 
@@ -203,3 +209,25 @@ def test_shipped_configurations_build_at_the_real_feature_size(name):
         embeddings = model.encoder(features, mask)
     assert embeddings.shape == (2, 50, lm.config.d_model)
     assert len(model.encoder.cnns) == 50
+
+
+def test_language_model_is_loaded_in_float32(monkeypatch):
+    """A checkpoint stored in half precision must not reach the float32 encoder as half."""
+    import sys
+    from types import SimpleNamespace
+
+    class AutoModelForSeq2SeqLM:
+        @staticmethod
+        def from_pretrained(name):
+            return FakeSeq2Seq(d_model=16, vocab_size=10).half()
+
+    class AutoTokenizer:
+        @staticmethod
+        def from_pretrained(name):
+            return "tokenizer"
+
+    fake = SimpleNamespace(AutoModelForSeq2SeqLM=AutoModelForSeq2SeqLM, AutoTokenizer=AutoTokenizer)
+    monkeypatch.setitem(sys.modules, "transformers", fake)
+    lm, tokenizer = load_language_model("facebook/bart-large")
+    assert tokenizer == "tokenizer"
+    assert all(parameter.dtype == torch.float32 for parameter in lm.parameters())
