@@ -56,13 +56,30 @@ def log(message):
         print(f"[{time.time() - START:7.0f}s] {message}", flush=True)
 
 
+# Kaggle notebook whose output holds the two ZuCo 2.0 NR parts; used only when they are not
+# attached to the kernel. kagglehub runs with the kernel's own session, so no key is needed.
+NR2_SOURCE = "masry1/task-3-nr-v2-tsr-pickle-files"
+
+
+def _scan(folder, found):
+    for path in sorted(Path(folder).rglob("*.pickle")):
+        for index, pattern in enumerate(TASK_PATTERNS):
+            if re.fullmatch(pattern, path.name) and path not in found.get(index, []):
+                found.setdefault(index, []).append(path)
+
+
 def find_task_files():
     """Locate the task pickles under /kaggle/input by file name."""
     found = {}
-    for path in sorted(INPUT.rglob("*.pickle")):
-        for index, pattern in enumerate(TASK_PATTERNS):
-            if re.fullmatch(pattern, path.name):
-                found.setdefault(index, []).append(path)
+    _scan(INPUT, found)
+    if 3 not in found:
+        log(f"ZuCo 2.0 NR files are not attached; fetching the output of {NR2_SOURCE}")
+        try:
+            import kagglehub
+
+            _scan(kagglehub.notebook_output_download(NR2_SOURCE), found)
+        except Exception as error:  # noqa: BLE001 - reported and then treated as missing
+            log(f"fetching failed: {error!r}")
     missing = [TASK_PATTERNS[i] for i in range(len(TASK_PATTERNS)) if i not in found]
     if missing:
         raise FileNotFoundError(f"task files not found under {INPUT}: {missing}")
@@ -75,6 +92,8 @@ def find_task_files():
         return int(numbers[0]) if numbers else -1
 
     parts = sorted(found[3], key=first_subject)
+    if len(parts) != 2:
+        raise RuntimeError(f"expected the two ZuCo 2.0 NR parts: {parts}")
     return [str(found[i][0]) for i in range(3)] + [str(path) for path in parts]
 
 
