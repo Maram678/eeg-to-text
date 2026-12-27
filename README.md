@@ -55,6 +55,16 @@ Common to all three: Transformer encoder with 4 layers, 8 heads and dropout 0.2;
 
 ZuCo is a corpus of simultaneous EEG and eye-tracking recordings of people reading English sentences: ZuCo 1.0 (Hollenstein et al., 2018) and ZuCo 2.0 (Hollenstein et al., 2020). The team used four reading tasks: sentiment reading (SR), normal reading (NR) and task-specific reading (TSR) from ZuCo 1.0, and normal reading from ZuCo 2.0. The number of sentences and samples the team trained on is not recorded in the notebooks.
 
+Measured with this repository's extraction on the team's pickles (all four tasks, the ZuCo 2.0 file in its two parts; `results/data/split_dedup.json`): 17,555 sentence recordings are usable and 2,359 are skipped (missing or invalid EEG, or more than 50 words). One sample is one subject reading one sentence.
+
+| Subset | Samples | Words with EEG | Distinct sentences |
+|---|---|---|---|
+| train | 14,386 | 172,545 | 1,020 |
+| dev | 1,551 | 17,910 | 119 |
+| test | 1,618 | 17,828 | 123 |
+
+No sentence text is in two subsets. The notebooks' original split (`--split index`, `results/data/split_index_report_only.json`) puts 49 of its 146 distinct test sentences and 27 of its 169 dev sentences also in the training subset, and 34 test sentences also in dev.
+
 The data is not included. Download the ZuCo Matlab files from the Open Science Framework pages of the two datasets and check their terms of use. This code does not read the Matlab files directly. It reads the per-task pickle files produced by the preprocessing scripts of the EEG-To-Text repository by Zhenhailong Wang and Heng Ji (`MikeWangWZHL/EEG-To-Text` on GitHub, `scripts/prepare_dataset.sh`). Each pickle is a dictionary that maps a subject to a list of sentence records with the sentence text, the fixated words with their `word_level_EEG` features, and `sentence_level_EEG`.
 
 Place the pickles as below, or list their paths under `data.task_files` in the configuration:
@@ -144,7 +154,7 @@ Data
 
 - **Normalisation is now applied.** The notebooks computed z-score statistics and then assigned the result into the temporary dictionary that the dataset returns for each item, so the stored samples were never changed and the caches were written from unnormalised features. Statistics are still computed over the words of the training subset only, as the notebooks intended, and are applied when a sample is read.
 - **Epsilon on the standard deviation**, so features that are constant in the training data do not divide by zero.
-- **No sentence text in two subsets.** The notebooks split each task file 80/10/10 by sentence position. A sentence that occurs in more than one task file can then be in the training and the test subset. The default split applies the same proportions to the sentences not seen in an earlier task file and keeps repeated sentences where they first appeared. The original split is available as `split: index`, and the data command reports the overlap of either split. How many sentences overlap in the real data has not been measured.
+- **No sentence text in two subsets.** The notebooks split each task file 80/10/10 by sentence position. A sentence that occurs in more than one task file can then be in the training and the test subset. The default split applies the same proportions to the sentences not seen in an earlier task file and keeps repeated sentences where they first appeared. The original split is available as `split: index`, and the data command reports the overlap of either split. On the real data the original split has 49 test sentences that are also training sentences (see [Dataset](#dataset)).
 - **Known typos in two ZuCo sentences are fixed before the target is tokenised.** In the notebooks the fix ran after tokenisation and had no effect.
 - **A memory-mapped cache replaces LMDB.** The notebooks pickled every padded sample, including target token ids, into LMDB. Here the un-padded word features are written to one raw float32 file per subset and read through a memory map. This needs no extra dependency, could be tested, takes less disk space, and keeps tokenisation out of the cache so that one cache serves T5 and BART.
 - Sentence-level EEG is no longer stored. It was extracted and normalised but never used by the model. Sentences whose sentence-level EEG is missing or NaN are still skipped, as before.
@@ -170,6 +180,12 @@ Evaluation
 - **ROUGE is always computed.** In the BART-base notebook the ROUGE lines were commented out, so it printed 0. ROUGE-2 is added. There is no stemming, unlike the `rouge_score` settings in the notebooks, so scores are slightly stricter.
 - References are the original sentences rather than the decoded, truncated target ids.
 - A noise-input baseline is added.
+
+Found when running on the real data
+
+- **The language model is cast to float32 after loading.** Recent versions of transformers (5.x) keep the precision stored with the checkpoint, which loaded `facebook/bart-large` in half precision next to the float32 encoder, and training stopped with a dtype error.
+- **Training can resume** (`--resume`) from `resume.pt`, which holds the trainable weights and the optimizer and scheduler state after every epoch, so a run cut off by a time limit continues where it stopped. The file is removed when training finishes.
+- Evaluation takes `--batch-size` (memory only; each sentence is decoded on its own) and stores the generation settings and the time taken with the scores.
 
 Not carried over: the `cnn model bart large` notebook, which loads a BART-large checkpoint into a T5-small model and stops with an error; an unrelated toy translation loop in the data preparation notebook; and an earlier, commented-out version of the model.
 

@@ -1,0 +1,112 @@
+{
+  "commands": [
+    {
+      "command": "/usr/bin/python3 -m pytest -q",
+      "started": "2026-12-27T17:40:51+00:00",
+      "gpu": null,
+      "finished": "2026-12-27T17:41:26+00:00",
+      "seconds": 34.2,
+      "returncode": 0,
+      "killed_at_deadline": false
+    },
+    {
+      "command": "/usr/bin/python3 -m eeg2text.data --config /tmp/eeg-to-text/configs/_kaggle_default.yaml",
+      "started": "2026-12-27T17:41:26+00:00",
+      "gpu": null,
+      "finished": "2026-12-27T17:43:01+00:00",
+      "seconds": 95.9,
+      "returncode": 0,
+      "killed_at_deadline": false
+    },
+    {
+      "command": "/usr/bin/python3 -m eeg2text.data --config /tmp/eeg-to-text/configs/_kaggle_default.yaml --split index --report-only",
+      "started": "2026-12-27T17:43:01+00:00",
+      "gpu": null,
+      "finished": "2026-12-27T17:44:00+00:00",
+      "seconds": 58.7,
+      "returncode": 0,
+      "killed_at_deadline": false
+    },
+    {
+      "command": "/usr/bin/python3 -m eeg2text.train --config /tmp/eeg-to-text/configs/_kaggle_smoke_default.yaml",
+      "started": "2026-12-27T17:44:00+00:00",
+      "gpu": null,
+      "finished": "2026-12-27T17:45:12+00:00",
+      "seconds": 71.6,
+      "returncode": 0,
+      "killed_at_deadline": false
+    },
+    {
+      "command": "/usr/bin/python3 -m eeg2text.evaluate --checkpoint /kaggle/working/outputs/smoke/default/best.pt --batch-size 4 --log-every 10 --limit 4",
+      "started": "2026-12-27T17:45:12+00:00",
+      "gpu": null,
+      "finished": "2026-12-27T17:46:29+00:00",
+      "seconds": 77.7,
+      "returncode": 0,
+      "killed_at_deadline": false
+    },
+    {
+      "command": "/usr/bin/python3 -m eeg2text.evaluate --checkpoint /kaggle/working/outputs/smoke/default/best.pt --batch-size 4 --log-every 10 --noise-baseline --limit 4",
+      "started": "2026-12-27T17:46:29+00:00",
+      "gpu": null,
+      "finished": "2026-12-27T17:47:52+00:00",
+      "seconds": 82.8,
+      "returncode": 0,
+      "killed_at_deadline": false
+    },
+    {
+      "command": "/usr/bin/python3 -m eeg2text.evaluate --checkpoint /kaggle/working/outputs/smoke/default/best.pt --batch-size 4 --log-every 10 --teacher-forcing --limit 4",
+      "started": "2026-12-27T17:47:52+00:00",
+      "gpu": null,
+      "finished": "2026-12-27T17:48:12+00:00",
+      "seconds": 20.0,
+      "returncode": 0,
+      "killed_at_deadline": false
+    },
+    {
+      "command": "/usr/bin/python3 -m eeg2text.train --config /tmp/eeg-to-text/configs/_kaggle_smoke_bart_base.yaml",
+      "started": "2026-12-27T17:48:12+00:00",
+      "gpu": null,
+      "finished": "2026-12-27T17:48:41+00:00",
+      "seconds": 28.6,
+      "returncode": 0,
+      "killed_at_deadline": false
+    },
+    {
+      "command": "/usr/bin/python3 -m eeg2text.evaluate --checkpoint /kaggle/working/outputs/smoke/bart_base/best.pt --batch-size 4 --log-every 10 --limit 4",
+      "started": "2026-12-27T17:48:41+00:00",
+      "gpu": null,
+      "finished": "2026-12-27T17:49:08+00:00",
+      "seconds": 26.8,
+      "returncode": 0,
+      "killed_at_deadline": false
+    },
+    {
+      "command": "/usr/bin/python3 -m eeg2text.evaluate --checkpoint /kaggle/working/outputs/smoke/bart_base/best.pt --batch-size 4 --log-every 10 --noise-baseline --limit 4",
+      "started": "2026-12-27T17:49:08+00:00",
+      "gpu": null,
+      "finished": "2026-12-27T17:49:34+00:00",
+      "seconds": 26.6,
+      "returncode": 0,
+      "killed_at_deadline": false
+    },
+    {
+      "command": "/usr/bin/python3 -m eeg2text.evaluate --checkpoint /kaggle/working/outputs/smoke/bart_base/best.pt --batch-size 4 --log-every 10 --teacher-forcing --limit 4",
+      "started": "2026-12-27T17:49:34+00:00",
+      "gpu": null,
+      "finished": "2026-12-27T17:49:47+00:00",
+      "seconds": 13.2,
+      "returncode": 0,
+      "killed_at_deadline": false
+    },
+    {
+      "command": "/usr/bin/python3 -m eeg2text.train --config /tmp/eeg-to-text/configs/_kaggle_smoke_bart_large.yaml",
+      "started": "2026-12-27T17:49:47+00:00",
+      "gpu": null,
+      "finished": "2026-12-27T17:50:20+00:00",
+      "seconds": 32.4,
+      "returncode": 1,
+      "killed_at_deadline": false
+    }
+  ]
+}
