@@ -9,6 +9,7 @@ free-generation scores.
 
 import argparse
 import json
+import time
 from pathlib import Path
 
 import torch
@@ -63,6 +64,7 @@ def evaluate(
     noise_baseline=False,
     seed=0,
     limit=None,
+    log_every=0,
 ):
     """Score a model on a loader. Returns (scores, predictions).
 
@@ -72,7 +74,8 @@ def evaluate(
     model.eval()
     generator = torch.Generator().manual_seed(seed)
     references, hypotheses = [], []
-    for batch in loader:
+    start = time.time()
+    for step, batch in enumerate(loader, start=1):
         features, mask = batch["features"], batch["mask"]
         if noise_baseline:
             features = noise_like(features, mask, generator)
@@ -83,6 +86,10 @@ def evaluate(
         else:
             hypotheses += decode_free(model, features, mask, tokenizer, generation or {})
         references += batch["texts"]
+        if log_every and step % log_every == 0:
+            print(
+                f"  evaluated {len(references)} sentences in {time.time() - start:.0f}s", flush=True
+            )
         if limit and len(references) >= limit:
             references, hypotheses = references[:limit], hypotheses[:limit]
             break
@@ -93,6 +100,9 @@ def evaluate(
         "comparable_with_free_generation": not teacher_forcing,
         "note": TEACHER_FORCING_NOTE if teacher_forcing else FREE_GENERATION_NOTE,
     }
+    if not teacher_forcing:
+        scores["generation"] = dict(generation or {})
+    scores["seconds"] = round(time.time() - start, 1)
     scores.update(score_texts(references, hypotheses))
     predictions = [
         {"reference": reference, "prediction": hypothesis}
@@ -135,6 +145,12 @@ def main():
     parser.add_argument("--cache-dir", help="feature cache, if it moved since training")
     parser.add_argument("--num-beams", type=int, help="override eval.num_beams")
     parser.add_argument("--limit", type=int, help="score only the first N sentences")
+    parser.add_argument(
+        "--batch-size",
+        type=int,
+        help="override eval.batch_size (memory only; every sentence is decoded on its own)",
+    )
+    parser.add_argument("--log-every", type=int, default=0, help="print progress every N batches")
     parser.add_argument("--show", type=int, default=5, help="number of example pairs to print")
     args = parser.parse_args()
 
@@ -144,7 +160,8 @@ def main():
     if args.cache_dir:
         config["data"]["cache_dir"] = args.cache_dir
     eval_cfg = config["eval"]
-    loader = make_loader(config, args.subset, tokenizer, eval_cfg["batch_size"])
+    batch_size = args.batch_size or eval_cfg["batch_size"]
+    loader = make_loader(config, args.subset, tokenizer, batch_size)
     trained_mean = checkpoint["norm_mean"].cpu()
     cached_mean = loader.dataset.mean
     if cached_mean.shape != trained_mean.shape or not torch.allclose(cached_mean, trained_mean):
@@ -168,9 +185,11 @@ def main():
         noise_baseline=args.noise_baseline,
         seed=config["seed"],
         limit=args.limit,
+        log_every=args.log_every,
     )
     scores["subset"] = args.subset
     scores["checkpoint_epoch"] = checkpoint["epoch"]
+    scores["batch_size"] = batch_size
     print(format_scores(scores))
     for pair in predictions[: args.show]:
         print(f"\nreference:  {pair['reference']}\nprediction: {pair['prediction']}")

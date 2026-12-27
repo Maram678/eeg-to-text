@@ -82,7 +82,7 @@ def test_best_checkpoint_is_the_epoch_with_the_lowest_dev_loss(config, tokenizer
     config["train"]["epochs"] = 4
     dev_losses = iter([3.0, 1.0, 2.0, 1.5])
 
-    def scripted_epoch(model, loader, device, optimizer=None, grad_clip=None):
+    def scripted_epoch(model, loader, device, optimizer=None, grad_clip=None, **kwargs):
         return 5.0 if optimizer is not None else next(dev_losses)
 
     monkeypatch.setattr(train_module, "run_epoch", scripted_epoch)
@@ -91,6 +91,48 @@ def test_best_checkpoint_is_the_epoch_with_the_lowest_dev_loss(config, tokenizer
     best = torch.load(f"{output_dir}/best.pt", weights_only=True)
     assert (best["epoch"], best["dev_loss"]) == (2, 1.0)
     assert torch.load(f"{output_dir}/last.pt", weights_only=True)["epoch"] == 4
+
+
+def test_interrupted_training_resumes_where_it_stopped(config, tokenizer, monkeypatch, tmp_path):
+    build_cache(config)
+    config["train"]["epochs"] = 4
+    reference_config = {**config, "train": {**config["train"], "output_dir": str(tmp_path / "ref")}}
+    train(reference_config, lm=fake_lm(tokenizer), tokenizer=tokenizer)
+    reference = torch.load(tmp_path / "ref" / "last.pt", weights_only=True)
+    assert not (tmp_path / "ref" / "resume.pt").exists()
+
+    real_epoch = train_module.run_epoch
+    training_calls = []
+
+    def stop_in_third_epoch(model, loader, device, optimizer=None, *args, **kwargs):
+        if optimizer is not None:
+            training_calls.append(1)
+            if len(training_calls) == 3:
+                raise KeyboardInterrupt("simulated time-out")
+        return real_epoch(model, loader, device, optimizer, *args, **kwargs)
+
+    monkeypatch.setattr(train_module, "run_epoch", stop_in_third_epoch)
+    with pytest.raises(KeyboardInterrupt):
+        train(config, lm=fake_lm(tokenizer), tokenizer=tokenizer)
+    output_dir = config["train"]["output_dir"]
+    assert torch.load(f"{output_dir}/resume.pt", weights_only=True)["epoch"] == 2
+
+    monkeypatch.setattr(train_module, "run_epoch", real_epoch)
+    history = train(config, lm=fake_lm(tokenizer), tokenizer=tokenizer, resume=True)
+    assert [entry["epoch"] for entry in history] == [1, 2, 3, 4]
+    assert history[2]["encoder_lr"] == pytest.approx(config["train"]["encoder_lr"] * 0.25)
+    resumed = torch.load(f"{output_dir}/last.pt", weights_only=True)
+    for name, value in reference["encoder"].items():
+        assert torch.allclose(resumed["encoder"][name].float(), value.float(), atol=1e-6), name
+    assert not (tmp_path / "outputs" / "resume.pt").exists()
+
+
+def test_max_batches_limits_an_epoch(config, tokenizer):
+    build_cache(config)
+    loader = make_loader(config, "train", tokenizer, batch_size=2)
+    spy = SpyModel(build_model(config, fake_lm(tokenizer)))
+    run_epoch(spy, loader, torch.device("cpu"), max_batches=2)
+    assert len(spy.seen_labels) == 2 < len(loader)
 
 
 def test_labels_reaching_the_model_are_padded_with_minus_100(config, tokenizer):

@@ -12,3 +12,4 @@ outputs/
 *.bin
 *.npz
 .ipynb_checkpoints/
+configs/_kaggle_*.yaml
